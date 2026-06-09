@@ -1,5 +1,32 @@
 offerletterfile.pdf
 offerletterss.png
 .DS_Store
-.pdf
-P2/node_modules
+*.pdf
+
+# Node modules
+P2/node_modules/
+node_modules/
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build outputs
+dist/
+build/
