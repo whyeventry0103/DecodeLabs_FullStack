@@ -129,7 +129,7 @@ describe('Tasks API', () => {
       const createRes = await request(app)
         .post('/api/tasks')
         .send({ title: 'Task to delete' });
-      
+
       const id = createRes.body.id;
 
       const res = await request(app).delete(`/api/tasks/${id}`);
@@ -137,6 +137,107 @@ describe('Tasks API', () => {
 
       const checkRes = await request(app).get(`/api/tasks/${id}`);
       expect(checkRes.statusCode).toEqual(404);
+    });
+
+    it('should return 404 when deleting a non-existent task', async () => {
+      const res = await request(app).delete('/api/tasks/non-existent-id');
+      expect(res.statusCode).toEqual(404);
+    });
+  });
+
+  describe('Validation rules', () => {
+    it('should reject a title longer than 100 characters', async () => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .send({ title: 'a'.repeat(101) });
+
+      expect(res.statusCode).toEqual(400);
+    });
+
+    it('should reject a description longer than 500 characters', async () => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .send({ title: 'Valid title', description: 'a'.repeat(501) });
+
+      expect(res.statusCode).toEqual(400);
+    });
+
+    it('should reject a non-string description', async () => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .send({ title: 'Valid title', description: 12345 });
+
+      expect(res.statusCode).toEqual(400);
+    });
+
+    it('should reject a non-boolean completed flag', async () => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .send({ title: 'Valid title', completed: 'yes' });
+
+      expect(res.statusCode).toEqual(400);
+    });
+
+    it('should trim whitespace from the stored title', async () => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .send({ title: '   Padded Title   ' });
+
+      expect(res.statusCode).toEqual(201);
+      expect(res.body.title).toEqual('Padded Title');
+    });
+  });
+
+  describe('Error handling', () => {
+    it('should return a consistent error shape for all errors', async () => {
+      const res = await request(app).get('/api/tasks/non-existent-id');
+      expect(res.statusCode).toEqual(404);
+      expect(res.body).toHaveProperty('error');
+      expect(res.body.error).toHaveProperty('status', 404);
+      expect(res.body.error).toHaveProperty('message');
+    });
+
+    it('should use the same error shape for validation errors', async () => {
+      const res = await request(app).post('/api/tasks').send({});
+      expect(res.statusCode).toEqual(400);
+      expect(res.body.error).toHaveProperty('status', 400);
+      expect(res.body.error).toHaveProperty('message');
+    });
+
+    it('should return 404 for an unknown route', async () => {
+      const res = await request(app).get('/api/unknown');
+      expect(res.statusCode).toEqual(404);
+      expect(res.body.error).toHaveProperty('status', 404);
+    });
+
+    it('should return 400 for a malformed JSON body', async () => {
+      const res = await request(app)
+        .post('/api/tasks')
+        .set('Content-Type', 'application/json')
+        .send('{ "title": ');
+
+      expect(res.statusCode).toEqual(400);
+      expect(res.body.error).toHaveProperty('message', 'Invalid JSON payload');
+    });
+
+    it('should return 404 when toggling a non-existent task', async () => {
+      const res = await request(app).patch('/api/tasks/non-existent-id/toggle');
+      expect(res.statusCode).toEqual(404);
+    });
+
+    it('should return 404 when updating a non-existent task', async () => {
+      const res = await request(app)
+        .put('/api/tasks/non-existent-id')
+        .send({ title: 'Updated title' });
+      expect(res.statusCode).toEqual(404);
+    });
+  });
+
+  describe('GET /health', () => {
+    it('should report ok', async () => {
+      const res = await request(app).get('/health');
+      expect(res.statusCode).toEqual(200);
+      expect(res.body.status).toEqual('ok');
     });
   });
 });

@@ -35,8 +35,8 @@ const createTask = async (req, res, next) => {
 
     const newTask = {
       id: crypto.randomUUID(),
-      title,
-      description: description || '',
+      title: title.trim(),
+      description: description ? description.trim() : '',
       completed: false,
       createdAt: new Date().toISOString()
     };
@@ -65,8 +65,8 @@ const updateTask = async (req, res, next) => {
 
     const updatedTask = {
       ...tasks[taskIndex],
-      title,
-      description: description !== undefined ? description : tasks[taskIndex].description,
+      title: title.trim(),
+      description: description !== undefined ? description.trim() : tasks[taskIndex].description,
       completed: completed !== undefined ? completed : tasks[taskIndex].completed
     };
 

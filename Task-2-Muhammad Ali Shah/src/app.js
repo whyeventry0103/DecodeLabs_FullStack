@@ -9,6 +9,11 @@ const app = express();
 app.use(express.json());
 app.use(logger);
 
+// Health check
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', uptime: process.uptime() });
+});
+
 // Routes
 app.use('/api/tasks', taskRoutes);
 

@@ -16,8 +16,12 @@ const readTasks = async () => {
   }
 };
 
+// Write to a temp file first, then atomically rename into place. This prevents
+// a crash mid-write from leaving tasks.json truncated/corrupted.
 const writeTasks = async (tasks) => {
-  await fs.writeFile(DATA_PATH, JSON.stringify(tasks, null, 2));
+  const tempPath = `${DATA_PATH}.${process.pid}.tmp`;
+  await fs.writeFile(tempPath, JSON.stringify(tasks, null, 2));
+  await fs.rename(tempPath, DATA_PATH);
 };
 
 module.exports = {

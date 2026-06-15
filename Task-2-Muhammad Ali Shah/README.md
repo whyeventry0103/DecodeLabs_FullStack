@@ -38,12 +38,26 @@ The API will be available at `http://localhost:3000`. You can use tools like Pos
 ## API Endpoints
 | Method | Endpoint | Description |
 |--------|----------|-------------|
+| GET | `/health` | Service health/uptime check |
 | GET | `/api/tasks` | Retrieve all tasks |
 | GET | `/api/tasks/:id` | Retrieve a specific task |
 | POST | `/api/tasks` | Create a new task |
 | PUT | `/api/tasks/:id` | Update an existing task |
 | PATCH | `/api/tasks/:id/toggle` | Toggle task completion status |
 | DELETE | `/api/tasks/:id` | Delete a task |
+
+## Error Responses
+All errors — validation (400), not found (404), malformed JSON (400), and
+server errors (500) — return the **same consistent shape**:
+
+```json
+{
+  "error": {
+    "status": 404,
+    "message": "Task not found"
+  }
+}
+```
 
 ## Validation Rules
 - **Title**: 
@@ -69,8 +83,15 @@ curl -X PATCH http://localhost:3000/api/tasks/:id/toggle
 ```
 
 ## Testing
-The project uses Jest and Supertest for API testing.
+The project uses Jest and Supertest for API testing, covering CRUD operations,
+all validation rules, the consistent error shape, malformed-JSON handling,
+unknown routes, and 404 cases (20 tests total).
 To run the tests:
 ```bash
 npm test
+```
+
+To run the linter:
+```bash
+npm run lint
 ```

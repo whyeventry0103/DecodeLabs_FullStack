@@ -1,16 +1,22 @@
 {
-  "name": "p2",
+  "name": "smart-task-management-api",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Production-ready REST API for task management built with Node.js and Express, featuring local JSON persistence, request validation, centralized error handling, and logging.",
+  "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "test": "jest --detectOpenHandles",
     "lint": "eslint ."
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "rest-api",
+    "express",
+    "nodejs",
+    "task-management",
+    "crud"
+  ],
+  "author": "Muhammad Ali Shah",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {

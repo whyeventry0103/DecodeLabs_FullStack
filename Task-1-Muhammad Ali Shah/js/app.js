@@ -8,7 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let state = {
         tasks: JSON.parse(localStorage.getItem('tasks')) || [],
         filter: 'all',
-        searchQuery: ''
+        searchQuery: '',
+        editingId: null
     };
 
     // --- DOM Elements ---
@@ -26,6 +27,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const completedCountEl = document.getElementById('completed-count');
     const pendingCountEl = document.getElementById('pending-count');
     const completionPercentageEl = document.getElementById('completion-percentage');
+
+    let toastTimer = null;
 
     // --- Core Functions ---
 
@@ -53,11 +56,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /**
      * Show Toast Notification
+     * @param {string} message - Text to display
+     * @param {number} duration - Visible time in milliseconds
      */
-    const showToast = (message, duration = 3) => {
+    const showToast = (message, duration = 3000) => {
         toast.textContent = message;
         toast.classList.add('show');
-        setTimeout(() => {
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
             toast.classList.remove('show');
         }, duration);
     };
@@ -67,6 +74,69 @@ document.addEventListener('DOMContentLoaded', () => {
      */
     const announce = (message) => {
         ariaAnnouncer.textContent = message;
+    };
+
+    /**
+     * Escape HTML to prevent XSS
+     */
+    const escapeHTML = (str) => {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    };
+
+    /**
+     * Format an ISO timestamp into a short, readable date
+     */
+    const formatDate = (iso) => {
+        if (!iso) return '';
+        const date = new Date(iso);
+        if (isNaN(date.getTime())) return '';
+        return date.toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+        });
+    };
+
+    /**
+     * Build the markup for a single task item
+     */
+    const renderTaskItem = (task) => {
+        const isEditing = state.editingId === task.id;
+
+        if (isEditing) {
+            return `
+                <li class="task-item editing" data-id="${task.id}">
+                    <div class="task-edit-container">
+                        <input type="text" class="edit-input" aria-label="Edit task description" maxlength="200">
+                    </div>
+                    <div class="task-actions">
+                        <button class="btn-icon btn-save" aria-label="Save changes">Save</button>
+                        <button class="btn-icon btn-cancel" aria-label="Cancel editing">Cancel</button>
+                    </div>
+                </li>
+            `;
+        }
+
+        return `
+            <li class="task-item ${task.completed ? 'completed' : ''}" data-id="${task.id}">
+                <div class="task-checkbox-container">
+                    <input type="checkbox"
+                           id="task-check-${task.id}"
+                           ${task.completed ? 'checked' : ''}
+                           aria-label="Mark ${escapeHTML(task.text)} as ${task.completed ? 'incomplete' : 'complete'}">
+                    <div class="task-info">
+                        <label for="task-check-${task.id}" class="task-text">${escapeHTML(task.text)}</label>
+                        <span class="task-date">${formatDate(task.createdAt)}</span>
+                    </div>
+                </div>
+                <div class="task-actions">
+                    <button class="btn-icon btn-edit" aria-label="Edit task">✎</button>
+                    <button class="btn-icon btn-delete" aria-label="Delete task">🗑</button>
+                </div>
+            </li>
+        `;
     };
 
     /**
@@ -94,34 +164,53 @@ document.addEventListener('DOMContentLoaded', () => {
             emptyState.style.display = 'block';
         } else {
             emptyState.style.display = 'none';
-            
-            taskList.innerHTML = filteredTasks.map(task => `
-                <li class="task-item ${task.completed ? 'completed' : ''}" data-id="${task.id}">
-                    <div class="task-checkbox-container">
-                        <input type="checkbox" 
-                               id="task-check-${task.id}" 
-                               ${task.completed ? 'checked' : ''} 
-                               aria-label="Mark ${task.text} as ${task.completed ? 'incomplete' : 'complete'}">
-                        <label for="task-check-${task.id}" class="task-text">${escapeHTML(task.text)}</label>
-                    </div>
-                    <div class="task-actions">
-                        <button class="btn-icon btn-edit" aria-label="Edit task">✎</button>
-                        <button class="btn-icon btn-delete" aria-label="Delete task">🗑</button>
-                    </div>
-                </li>
-            `).join('');
+            taskList.innerHTML = filteredTasks.map(renderTaskItem).join('');
+        }
+
+        // If an item is being edited, populate and focus its input
+        if (state.editingId) {
+            const editInput = taskList.querySelector('.edit-input');
+            const task = state.tasks.find(t => t.id === state.editingId);
+            if (editInput && task) {
+                editInput.value = task.text;
+                editInput.focus();
+                editInput.select();
+            }
         }
 
         updateStats();
     };
 
     /**
-     * Escape HTML to prevent XSS
+     * Commit an inline edit for the currently edited task
      */
-    const escapeHTML = (str) => {
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
+    const commitEdit = () => {
+        const editInput = taskList.querySelector('.edit-input');
+        if (!editInput) return;
+
+        const newText = editInput.value.trim();
+        const task = state.tasks.find(t => t.id === state.editingId);
+
+        if (!newText) {
+            showToast('Task cannot be empty');
+            editInput.focus();
+            return;
+        }
+
+        if (task) {
+            task.text = newText;
+            saveToLocalStorage();
+            announce(`Task updated to: ${newText}`);
+            showToast('Task updated');
+        }
+
+        state.editingId = null;
+        renderTasks();
+    };
+
+    const cancelEdit = () => {
+        state.editingId = null;
+        renderTasks();
     };
 
     // --- Event Handlers ---
@@ -132,7 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     taskForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const text = taskInput.value.trim();
-        
+
         if (text) {
             const newTask = {
                 id: Date.now().toString(),
@@ -156,9 +245,22 @@ document.addEventListener('DOMContentLoaded', () => {
     taskList.addEventListener('click', (e) => {
         const taskItem = e.target.closest('.task-item');
         if (!taskItem) return;
-        
+
         const id = taskItem.dataset.id;
         const taskIndex = state.tasks.findIndex(t => t.id === id);
+        if (taskIndex === -1) return;
+
+        // Save inline edit
+        if (e.target.classList.contains('btn-save')) {
+            commitEdit();
+            return;
+        }
+
+        // Cancel inline edit
+        if (e.target.classList.contains('btn-cancel')) {
+            cancelEdit();
+            return;
+        }
 
         // Toggle Complete
         if (e.target.type === 'checkbox') {
@@ -168,6 +270,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const status = state.tasks[taskIndex].completed ? 'completed' : 'active';
             showToast(`Task marked as ${status}`);
             announce(`Task "${state.tasks[taskIndex].text}" marked as ${status}`);
+            return;
         }
 
         // Delete Task
@@ -178,20 +281,28 @@ document.addEventListener('DOMContentLoaded', () => {
             renderTasks();
             showToast('Task deleted');
             announce(`Task "${taskText}" deleted`);
+            return;
         }
 
-        // Edit Task
+        // Enter Edit mode (inline)
         if (e.target.classList.contains('btn-edit')) {
-            const currentText = state.tasks[taskIndex].text;
-            const newText = prompt('Edit task:', currentText);
-            
-            if (newText !== null && newText.trim() !== '') {
-                state.tasks[taskIndex].text = newText.trim();
-                saveToLocalStorage();
-                renderTasks();
-                showToast('Task updated');
-                announce(`Task updated to: ${newText}`);
-            }
+            state.editingId = id;
+            renderTasks();
+        }
+    });
+
+    /**
+     * Keyboard shortcuts within the inline edit input
+     */
+    taskList.addEventListener('keydown', (e) => {
+        if (!e.target.classList.contains('edit-input')) return;
+
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            commitEdit();
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelEdit();
         }
     });
 

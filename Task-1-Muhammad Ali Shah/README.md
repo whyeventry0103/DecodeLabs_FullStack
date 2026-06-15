@@ -6,7 +6,7 @@ A production-quality, responsive, and accessible task management dashboard built
 This project was developed as an internship assignment to demonstrate mastery of core frontend technologies. It provides a clean, modern interface for managing daily tasks with real-time statistics, search, and filtering capabilities.
 
 ## Features
-- **Task Management**: Full CRUD (Create, Read, Update, Delete) functionality for tasks.
+- **Task Management**: Full CRUD functionality, including smooth **inline editing** (Enter to save, Escape to cancel).
 - **Real-time Statistics**: Dashboard cards showing total tasks, completed vs pending, and completion percentage.
 - **Search & Filters**: Live search and status-based filtering (All, Active, Completed).
 - **Persistence**: Data is stored in `localStorage`, ensuring it survives browser refreshes.
@@ -16,9 +16,9 @@ This project was developed as an internship assignment to demonstrate mastery of
 
 ## Technologies Used
 - **HTML5**: Semantic structure and accessible forms.
-- **CSS3**: Mobile-first design, CSS Grid, Flexbox, Custom Properties (Variables), and Animations.
+- **CSS3**: Mobile-first design, CSS Grid, Flexbox, **Container Queries**, **`clamp()` fluid typography**, Custom Properties (Variables), and Animations.
 - **JavaScript (ES6+)**: Modular logic, DOM manipulation, event delegation, and state management.
-- **Google Fonts**: Inter and Montserrat for professional typography.
+- **Google Fonts**: Inter and Montserrat for professional typography (2 families, 3 weights — per the brief's constraint).
 
 ## Folder Structure
 ```
@@ -33,8 +33,6 @@ P1/
 ├── js/
 │   └── app.js          # Application logic and state management
 │
-├── assets/             # Images and icons (placeholder)
-│
 └── docs/
     ├── project-analysis.md   # Requirements analysis
     └── project-plan.md       # Architectural and design strategy
@@ -48,12 +46,14 @@ P1/
 
 ## Accessibility Notes
 - **Semantic Landmarks**: Used `<header>`, `<nav>`, `<main>`, `<section>`, and `<footer>` for easy navigation by assistive technologies.
-- **Keyboard Support**: All interactive elements (buttons, inputs, checkboxes) are accessible via the `Tab` key.
-- **Focus Management**: Clear visual focus indicators are provided for all interactive elements.
-- **ARIA**: Used `aria-live` for dynamic announcements and `aria-label` for icon-only buttons.
-- **Contrast**: Color palette chosen to ensure sufficient contrast for readability (WCAG AA).
+- **Keyboard Support**: All interactive elements (buttons, inputs, checkboxes) are reachable via `Tab`; a "Skip to main content" link is provided.
+- **Focus Management**: Clear `:focus-visible` outlines on every interactive element; inline edits support `Enter` (save) and `Escape` (cancel).
+- **ARIA**: `aria-live` regions for dynamic announcements, `aria-pressed` on filter toggles, `aria-current` on the active nav link, and `aria-label` for icon-only buttons.
+- **Contrast (WCAG AA, verified)**: Text uses the deep mocha (`#6B5340`, ~7:1 on white) and deep teal (`#2B6B7A`) tones rather than the light brand accents; interactive borders meet the 3:1 non-text contrast rule (1.4.11). The light Mocha Mousse / Ethereal Blue brand colours are reserved for large surfaces and decorative accents.
+- **Reduced Motion**: Honors `prefers-reduced-motion` by disabling animations and transitions.
 
 ## Responsive Design Notes
-- **Mobile First**: Styles are defined for mobile devices first, with media queries adding complexity for larger screens.
-- **Fluid Grids**: Used CSS Grid for the dashboard layout to ensure seamless transitions between breakpoints (320px to 1440px+).
-- **Flexible Components**: Flexbox used for header, form, and task item alignment to handle varying content sizes.
+- **Mobile First**: Styles are written for mobile first; `min-width` media queries progressively enhance tablet (768px) and desktop (1024px) layouts.
+- **Container Queries**: The statistics grid responds to the **space it actually occupies** (via `container-type: inline-size`), not just the viewport — reflowing from 1 → 2 → 4 columns.
+- **Fluid Typography**: Headings, hero, and stat figures scale smoothly with `clamp()`, eliminating abrupt jumps between breakpoints (320px → 1440px+).
+- **Flexible Components**: CSS Grid handles macro layout; Flexbox handles micro components (header, form, task rows).
